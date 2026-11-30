@@ -70,3 +70,6 @@ upstream/                     sous-module : InseeFrLab/quarto-insee-extension
 
 Le dépôt du modèle ne contient pas de fichier de licence : vérifiez auprès de ses mainteneurs
 avant une diffusion publique de ses fichiers.
+
+
+_Vibe-codé par Opus 5_
