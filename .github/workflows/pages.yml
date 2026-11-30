@@ -29,6 +29,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: true
+          
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: true
 
       - name: Mettre à jour le modèle Insee (sans le modifier)
         if: env.SUIVRE_MODELE == 'true'
