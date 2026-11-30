@@ -1,0 +1,72 @@
+# Atelier Quarto pour le modèle Insee
+
+Éditeur en ligne pour rédiger des présentations avec l'extension
+[InseeFrLab/quarto-insee-extension](https://github.com/InseeFrLab/quarto-insee-extension)
+(format `insee-clair-revealjs`), avec aperçu fidèle en direct, puis export du code Quarto
+pour faire le rendu vous-même. Outil non officiel.
+
+## Principe : branché sur le dépôt du modèle, sans le modifier
+
+- Le dépôt du modèle est un **sous-module git** monté dans `upstream/`. Aucun de ses fichiers n'est modifié.
+- L'atelier lit à l'exécution, dans `upstream/` :
+  - les feuilles `css/insee_clair.css`, `default.css`, `stylePerso.css` et les fonds SVG ;
+  - `_extensions/insee-clair/_extension.yml` (logo, numérotation, fond de la page de titre, options reveal.js) ;
+  - `toc-slide.html` et `toc-style.html` pour le sommaire (même logique que `toc-filter.lua`) ;
+  - `modulesCompl/footer.html` pour le pied de page, `_variables.yml` pour `{{< var >}}` ;
+  - les logos régionaux, logos SSM et pictogrammes de `img/`, insérables avec leur chemin d'origine.
+- `scripts/build.mjs` lance un vrai `quarto render` du format sur un document de référence,
+  dans un dossier temporaire, et récupère les CSS produites (thème SCSS compilé, reveal.js, styles du gabarit)
+  dans `generated/quarto/`. L'aperçu utilise donc exactement les styles d'un rendu Quarto.
+- Le workflow GitHub Actions refait tout cela à chaque publication, et chaque lundi avec la dernière
+  version du modèle (`SUIVRE_MODELE: "true"` ; mettez `"false"` pour garder le commit épinglé).
+
+## Ce que l'on récupère
+
+- **Copier le code .qmd** ou **Télécharger le .qmd** : à déposer dans un clone du dépôt du modèle
+  (`quarto render ma-presentation.qmd`), pour profiter aussi de ses plugins.
+- **Projet Quarto complet (.zip)** : `index.qmd`, `_quarto.yml`, les fichiers nécessaires du modèle
+  (copiés tels quels) et vos images. `quarto render index.qmd` produit `_output/index.html`.
+
+## Publier sur GitHub Pages
+
+```sh
+sh scripts/init-repo.sh          # git init + sous-module upstream + premier commit
+git remote add origin git@github.com:<compte>/atelier-quarto-insee.git
+git push -u origin main
+```
+
+Puis, dans le dépôt GitHub : Settings > Pages > Source : **GitHub Actions**.
+Le site est publié à `https://<compte>.github.io/atelier-quarto-insee/`.
+
+## Travailler en local
+
+```sh
+git clone --recurse-submodules <votre dépôt>
+cd atelier-quarto-insee
+node scripts/build.mjs           # nécessite Quarto (quarto --version)
+python3 -m http.server 8000      # puis http://localhost:8000
+```
+
+`node scripts/build.mjs --core` ne référence que les fichiers indispensables (sans les ~2 000 pictogrammes).
+
+## Organisation
+
+```
+index.html, preview.html      éditeur et cadre d'aperçu (reveal.js 5.1.0)
+app/qmd.js                    conversion .qmd -> diapositives, au format HTML de Quarto
+app/app.js, app/app.css       interface de l'éditeur
+app/preview.js, preview.css   pilotage de l'aperçu
+scripts/build.mjs             manifeste + CSS issues d'un rendu Quarto réel
+generated/                    produit par build.mjs (versionné pour un usage hors CI)
+upstream/                     sous-module : InseeFrLab/quarto-insee-extension
+```
+
+## Limites de l'aperçu
+
+- Les blocs de code exécutables (`{r}`, `{python}`) et les `{{< include >}}` sont signalés
+  à leur place : leur résultat n'existe qu'au rendu Quarto.
+- Les plugins du modèle (pointeur, confettis, fenêtres modales, verticator) ne sont pas simulés.
+- Les présentations sont enregistrées dans le navigateur (localStorage) : exportez-les pour les conserver.
+
+Le dépôt du modèle ne contient pas de fichier de licence : vérifiez auprès de ses mainteneurs
+avant une diffusion publique de ses fichiers.

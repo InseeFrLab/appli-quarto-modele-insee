@@ -1,0 +1,65 @@
+name: Publier l'atelier sur GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  # chaque lundi matin : reconstruit avec la dernière version du modèle Insee
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+env:
+  # true : suit la branche main du dépôt InseeFrLab/quarto-insee-extension
+  # false : garde le commit épinglé dans le sous-module
+  SUIVRE_MODELE: "true"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - name: Mettre à jour le modèle Insee (sans le modifier)
+        if: env.SUIVRE_MODELE == 'true'
+        run: git submodule update --remote upstream
+
+      - uses: quarto-dev/quarto-actions/setup@v2
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Générer le thème compilé et le manifeste
+        run: node scripts/build.mjs
+
+      - name: Assembler le site
+        run: |
+          mkdir -p _site
+          cp -r index.html preview.html app generated _site/
+          rsync -a --exclude '.git' --exclude 'videos' --exclude 'data' --exclude 'R' upstream/ _site/upstream/
+          touch _site/.nojekyll
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

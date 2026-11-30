@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atelier Quarto pour le modèle Insee</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;600&amp;display=swap">
+<link rel="stylesheet" href="app/app.css">
+</head>
+<body>
+<div id="app" class="app">
+
+  <header class="topbar">
+    <div class="brand" title="Outil non officiel de rédaction pour l'extension publique InseeFrLab/quarto-insee-extension">
+      <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="4.5" height="13" rx=".6"/><rect x="9.75" y="11" width="4.5" height="9" rx=".6"/><rect x="16.5" y="4" width="4.5" height="16" rx=".6"/></svg>
+      <span class="brand-name">Atelier Quarto <small>modèle Insee</small></span>
+    </div>
+    <button class="deck-switch" id="btn-decks" type="button" aria-haspopup="dialog">
+      <span class="deck-title" id="deck-title">Présentation</span>
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+    </button>
+    <span class="save-chip" id="save-chip" data-state="idle">Prêt</span>
+    <div class="spacer"></div>
+    <button class="btn ghost" id="btn-help" type="button">Faire le rendu</button>
+    <div class="menu-wrap">
+      <button class="btn" id="btn-export" type="button" aria-haspopup="menu" aria-expanded="false">Exporter
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+      <div class="menu" id="menu-export" role="menu" hidden>
+        <button role="menuitem" type="button" data-act="copy-qmd"><b>Copier le code .qmd</b><small>À coller dans un fichier de votre projet</small></button>
+        <button role="menuitem" type="button" data-act="dl-qmd" id="mi-dl-qmd"><b>Télécharger le .qmd</b><small>À déposer dans un clone du dépôt de l'extension</small></button>
+        <button role="menuitem" type="button" data-act="dl-zip"><b>Projet Quarto complet (.zip)</b><small>.qmd + extension + _quarto.yml, prêt pour quarto render</small></button>
+        <hr>
+        <button role="menuitem" type="button" data-act="renumber"><b>Renuméroter les identifiants</b><small>chapters_N et section_N_M pour l'export PDF</small></button>
+      </div>
+    </div>
+    <button class="btn primary" id="btn-present" type="button" title="Présenter en plein écran (Ctrl+Entrée)">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.5v9l7.5-4.5z" fill="currentColor"/></svg>Présenter</button>
+  </header>
+
+  <main class="workspace" id="workspace">
+    <section class="pane editor-pane" aria-label="Éditeur">
+      <div class="toolbar" id="toolbar" role="toolbar" aria-label="Insertion">
+        <div class="tgroup">
+          <div class="menu-wrap"><button class="tbtn" type="button" data-menu="m-chapter" aria-haspopup="menu">Chapitre<i></i></button>
+            <div class="menu swatches" id="m-chapter" role="menu" hidden></div></div>
+          <div class="menu-wrap"><button class="tbtn" type="button" data-menu="m-slide" aria-haspopup="menu">Diapo<i></i></button>
+            <div class="menu swatches" id="m-slide" role="menu" hidden></div></div>
+          <button class="tbtn" type="button" data-snip="end" title="Page de fin avec coordonnées">Page de fin</button>
+        </div>
+        <div class="tgroup">
+          <div class="menu-wrap"><button class="tbtn" type="button" data-menu="m-layout" aria-haspopup="menu">Mise en page<i></i></button>
+            <div class="menu" id="m-layout" role="menu" hidden></div></div>
+          <div class="menu-wrap"><button class="tbtn" type="button" data-menu="m-box" aria-haspopup="menu">Encadrés<i></i></button>
+            <div class="menu" id="m-box" role="menu" hidden></div></div>
+          <div class="menu-wrap"><button class="tbtn" type="button" data-menu="m-text" aria-haspopup="menu">Texte<i></i></button>
+            <div class="menu" id="m-text" role="menu" hidden></div></div>
+          <div class="menu-wrap"><button class="tbtn" type="button" data-menu="m-insert" aria-haspopup="menu">Insérer<i></i></button>
+            <div class="menu" id="m-insert" role="menu" hidden></div></div>
+        </div>
+        <div class="tgroup tight">
+          <button class="tbtn icon" type="button" data-wrap="**" title="Gras (Ctrl+B)"><b>G</b></button>
+          <button class="tbtn icon" type="button" data-wrap="*" title="Italique (Ctrl+I)"><i class="it">I</i></button>
+        </div>
+      </div>
+      <div class="editor" id="editor">
+        <pre class="hl" id="hl" aria-hidden="true"></pre>
+        <textarea id="src" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Code source Quarto (.qmd)"></textarea>
+      </div>
+      <footer class="statusbar">
+        <span id="st-pos">Ligne 1</span>
+        <span id="st-slide"></span>
+        <span class="spacer"></span>
+        <a id="st-upstream" class="upstream" href="https://github.com/InseeFrLab/quarto-insee-extension" target="_blank" rel="noopener">InseeFrLab/quarto-insee-extension</a>
+      </footer>
+    </section>
+
+    <div class="splitter" id="splitter" role="separator" aria-orientation="vertical" tabindex="0" aria-label="Redimensionner"></div>
+
+    <section class="pane preview-pane" aria-label="Aperçu">
+      <div class="stage" id="stage">
+        <div class="frame-wrap" id="frame-wrap">
+          <iframe id="preview" title="Aperçu des diapositives" src="preview.html"></iframe>
+          <button class="exit-present" id="btn-exit" type="button">Quitter (Échap)</button>
+        </div>
+      </div>
+      <div class="stage-bar">
+        <button class="tbtn icon" id="nav-prev" type="button" title="Diapo précédente" aria-label="Diapo précédente"><svg viewBox="0 0 16 16"><path d="M10 3L5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button>
+        <span class="counter" id="counter">1 / 1</span>
+        <button class="tbtn icon" id="nav-next" type="button" title="Diapo suivante" aria-label="Diapo suivante"><svg viewBox="0 0 16 16"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button>
+        <span class="spacer"></span>
+        <label class="follow"><input type="checkbox" id="follow" checked> Suivre le curseur</label>
+        <button class="tbtn" id="btn-overview" type="button">Vue d'ensemble</button>
+      </div>
+      <div class="tabs" role="tablist">
+        <button role="tab" type="button" aria-selected="true" data-tab="outline">Plan</button>
+        <button role="tab" type="button" aria-selected="false" data-tab="notes">Notes orateur</button>
+        <button role="tab" type="button" aria-selected="false" data-tab="checks">Vérifications <span class="badge" id="checks-badge" hidden>0</span></button>
+      </div>
+      <div class="tabpanels">
+        <div class="tabpanel" data-panel="outline"><ol class="outline" id="outline"></ol></div>
+        <div class="tabpanel" data-panel="notes" hidden><div class="notes" id="notes"></div></div>
+        <div class="tabpanel" data-panel="checks" hidden><ul class="checks" id="checks"></ul></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- Mes présentations -->
+<dialog id="dlg-decks" class="dlg">
+  <form method="dialog" class="dlg-head"><h2>Mes présentations</h2><button class="x" value="close" aria-label="Fermer">×</button></form>
+  <p class="dlg-sub" id="store-info"></p>
+  <ul class="deck-list" id="deck-list"></ul>
+  <div class="dlg-actions">
+    <button class="btn" type="button" id="btn-new-sample">Nouvelle, à partir du modèle</button>
+    <button class="btn" type="button" id="btn-new-blank">Nouvelle, vide</button>
+    <label class="btn ghost file-btn">Importer un .qmd<input type="file" id="file-import" accept=".qmd,.md,.txt,text/markdown,text/plain"></label>
+  </div>
+</dialog>
+
+<!-- Image -->
+<dialog id="dlg-image" class="dlg wide">
+  <form method="dialog" class="dlg-head"><h2>Insérer une image</h2><button class="x" value="close" aria-label="Fermer">×</button></form>
+  <div class="img-tabs" role="tablist">
+    <button role="tab" type="button" aria-selected="true" data-itab="upload">Depuis mon ordinateur</button>
+    <button role="tab" type="button" aria-selected="false" data-itab="lib">Logos et pictogrammes du dépôt</button>
+  </div>
+  <div data-ipanel="upload">
+    <label class="drop" id="drop">
+      <input type="file" id="file-image" accept="image/png,image/jpeg,image/svg+xml,image/gif,image/webp">
+      <b>Choisir ou déposer une image</b>
+      <small>Elle est enregistrée avec la présentation et placée dans img/ de l'export .zip.</small>
+    </label>
+    <div class="img-opts">
+      <label>Largeur <select id="img-width"><option value="">auto</option><option>30%</option><option selected>50%</option><option>70%</option><option>100%</option></select></label>
+      <label>Légende <input type="text" id="img-cap" placeholder="Facultatif"></label>
+    </div>
+  </div>
+  <div data-ipanel="lib" hidden>
+    <input type="search" id="lib-search" class="search" placeholder="Rechercher : mairie, école, Bretagne, BY-SA…">
+    <div class="lib-grid" id="lib-grid"></div>
+    <p class="dlg-sub" id="lib-info"></p>
+  </div>
+</dialog>
+
+<!-- Rendu -->
+<dialog id="dlg-help" class="dlg wide">
+  <form method="dialog" class="dlg-head"><h2>Faire le rendu avec Quarto</h2><button class="x" value="close" aria-label="Fermer">×</button></form>
+  <div class="help">
+    <p>L'atelier affiche un aperçu fidèle, mais le support final reste produit par Quarto avec l'extension. Deux façons de faire :</p>
+    <ol class="steps">
+      <li><b>Projet complet.</b> Menu Exporter, « Projet Quarto complet (.zip) ». Décompressez, ouvrez le dossier dans RStudio (sur LS3, l'image <code>presentation-quarto</code> contient tout le nécessaire) puis cliquez sur Render, ou lancez :
+        <pre class="cmd"><code>quarto render index.qmd</code></pre>
+        Le support est écrit dans <code>_output/index.html</code>, en un seul fichier autonome.</li>
+      <li><b>Dans un clone du dépôt.</b> Clonez le modèle sans le modifier puis déposez-y votre fichier :
+        <pre class="cmd"><code>git clone https://github.com/InseeFrLab/quarto-insee-extension.git
+cd quarto-insee-extension
+quarto render ma-presentation.qmd</code></pre>
+        Vous profitez alors aussi des plugins du modèle (pointeur, confettis, fenêtres modales).</li>
+    </ol>
+    <p class="dlg-sub" id="help-upstream"></p>
+    <p class="dlg-sub">Atelier non officiel : il s'appuie sur le dépôt public du modèle, sans le modifier.</p>
+  </div>
+</dialog>
+
+<!-- Saisie simple (remplace prompt) -->
+<dialog id="dlg-ask" class="dlg">
+  <form method="dialog" class="dlg-head"><h2 id="ask-title">Saisie</h2><button class="x" value="cancel" aria-label="Fermer">×</button></form>
+  <form method="dialog" id="ask-form">
+    <label class="field"><span id="ask-label"></span><input type="text" id="ask-input"></label>
+    <div class="dlg-actions"><button class="btn ghost" value="cancel">Annuler</button><button class="btn primary" value="ok" id="ask-ok">Valider</button></div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/js-yaml/4.1.0/js-yaml.min.js"></script>
+<script src="app/qmd.js"></script>
+<script src="app/app.js"></script>
+</body>
+</html>

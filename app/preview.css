@@ -1,0 +1,40 @@
+/* Compléments propres à l'aperçu de l'atelier (n'existent pas au rendu Quarto). */
+
+/* Blocs qui ne peuvent être calculés que par Quarto (code R, include, diagrammes) */
+.reveal .qie-placeholder {
+  display: block;
+  margin: 12px 0;
+  padding: 14px 22px;
+  border: 3px dashed #8db0e1;
+  border-radius: 10px;
+  background: repeating-linear-gradient(135deg, rgba(196, 225, 255, .35) 0 18px, rgba(196, 225, 255, .12) 18px 36px);
+  color: #0f417a;
+  font-size: .6em;
+  line-height: 1.4;
+}
+.reveal .qie-placeholder > span:first-child {
+  display: inline-block;
+  margin-right: .6em;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #0f417a;
+  color: #fff;
+  font-weight: 700;
+  font-size: .85em;
+  letter-spacing: .04em;
+}
+.reveal .qie-placeholder em { color: #5b8ed4; }
+.reveal .qie-placeholder.qie-error { border-color: #e4003a; color: #ad1638; }
+.reveal .qie-shortcode { font-size: .6em; color: #5b8ed4; }
+
+/* Notes de bas de page : la mise en forme Quarto vient de quarto-support, absent ici */
+.reveal .slide aside.footnotes ol { margin: 0; padding-left: 1.2em; }
+
+/* Masque le pied de page et le logo hors titre / fin, comme miseEnPage.js */
+#footerPersonnalise.qie-hidden, .reveal .slide-logo.qie-hidden { display: none !important; }
+
+/* Repère discret de la diapo en cours d'édition dans la vue d'ensemble */
+.reveal.overview .slides section.qie-cursor { outline: 10px solid rgba(36, 139, 255, .7); }
+
+/* Code replié (code-fold) */
+.reveal details.code-fold > summary { font-size: .5em; color: #5b8ed4; }
