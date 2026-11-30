@@ -1,12 +1,11 @@
-name: Publier l'atelier sur GitHub Pages
+@name: Publier l'atelier sur GitHub Pages
 
 on:
-push:
+  push:
     branches: [main]
   workflow_dispatch:
   schedule:
     - cron: "0 6 * * 1" # Tous les lundis à 06h00 UTC
-    
 
 permissions:
   contents: write
@@ -18,7 +17,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # true : suit la branche main du dépôt InseeFrLab/quarto-insee-extension
+  # true : met à jour le sous-module upstream depuis sa branche distante
   # false : garde le commit épinglé dans le sous-module
   SUIVRE_MODELE: "true"
 
@@ -26,19 +25,22 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-        with:
-          submodules: true
-          
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
           submodules: true
-          
-      - name: Update upstream submodule
-      run: git submodule update --remote upstream
 
-      - name: Build generated assets
+      - name: Mettre à jour le sous-module upstream
+        if: env.SUIVRE_MODELE == 'true'
+        run: git submodule update --remote upstream
+
+      - uses: quarto-dev/quarto-actions/setup@v2
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Générer le thème compilé et le manifeste
         run: node scripts/build.mjs
 
       - name: Commit updates if any
@@ -50,19 +52,6 @@ jobs:
             git commit -m "chore: sync upstream quarto-insee-extension and generated assets"
             git push
           fi
-
-      - name: Mettre à jour le modèle Insee (sans le modifier)
-        if: env.SUIVRE_MODELE == 'true'
-        run: git clone --depth 1 https://github.com/InseeFrLab/quarto-insee-extension.git /tmp/quarto-insee-extension
-
-      - uses: quarto-dev/quarto-actions/setup@v2
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-
-      - name: Générer le thème compilé et le manifeste
-        run: node scripts/build.mjs
 
       - name: Assembler le site
         run: |
