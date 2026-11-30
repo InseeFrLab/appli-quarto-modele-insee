@@ -32,7 +32,7 @@ jobs:
 
       - name: Mettre à jour le modèle Insee (sans le modifier)
         if: env.SUIVRE_MODELE == 'true'
-        run: git submodule update --remote upstream
+        run: git clone --depth 1 https://github.com/InseeFrLab/quarto-insee-extension.git /tmp/quarto-insee-extension
 
       - uses: quarto-dev/quarto-actions/setup@v2
 
