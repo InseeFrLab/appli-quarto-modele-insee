@@ -1,4 +1,4 @@
-@name: Publier l'atelier sur GitHub Pages
+name: Publier l'atelier sur GitHub Pages
 
 on:
   push:
