@@ -1,3 +1,7 @@
+# Lien vers Pages
+
+(Appli Quarto modèle Insee)[https://inseefrlab.github.io/appli-quarto-modele-insee/]
+
 # Atelier Quarto pour le modèle Insee
 
 Éditeur en ligne pour rédiger des présentations avec l'extension
