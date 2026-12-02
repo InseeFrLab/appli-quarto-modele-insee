@@ -56,7 +56,7 @@ jobs:
       - name: Assembler le site
         run: |
           mkdir -p _site
-          cp -r index.html preview.html app generated _site/
+          cp -r index.html preview.html app generated modele-depot _site/
           rsync -a --exclude '.git' --exclude 'videos' --exclude 'data' --exclude 'R' upstream/ _site/upstream/
           touch _site/.nojekyll
 

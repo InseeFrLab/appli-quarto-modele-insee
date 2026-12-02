@@ -1,0 +1,134 @@
+name: Présentations
+
+# Pull request : rend les présentations modifiées et joint les supports au fil de la PR.
+# Branche main : rend toutes les présentations et les publie sur GitHub Pages.
+
+on:
+  pull_request:
+    paths: ["presentations/**", "outils/**", ".github/workflows/presentations.yml"]
+  push:
+    branches: [main]
+    paths: ["presentations/**", "outils/**", ".github/workflows/presentations.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+  pull-requests: write
+
+concurrency:
+  group: presentations-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Dépôt et version du modèle utilisés pour le rendu (branche, étiquette ou commit)
+  MODELE_DEPOT: InseeFrLab/quarto-insee-extension
+  MODELE_REF: main
+
+jobs:
+  rendu:
+    runs-on: ubuntu-latest
+    outputs:
+      liste: ${{ steps.liste.outputs.liste }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ env.MODELE_DEPOT }}
+          ref: ${{ env.MODELE_REF }}
+          path: _modele
+
+      - name: Présentations à rendre
+        id: liste
+        env:
+          EVENEMENT: ${{ github.event_name }}
+          BASE: ${{ github.base_ref }}
+        run: |
+          # noms de dossier limités à [A-Za-z0-9._-] : ils sont ensuite passés au shell
+          garder() { grep -E '^presentations/[A-Za-z0-9._-]+$' | while read -r d; do [ -f "$d/index.qmd" ] && printf '%s ' "$d"; done; true; }
+          tout() { ls -d presentations/*/ 2>/dev/null | sed 's#/$##' | garder; }
+          if [ "$EVENEMENT" = "pull_request" ]; then
+            modifs=$(git diff --name-only "origin/$BASE...HEAD")
+            if echo "$modifs" | grep -qE '^(outils/|\.github/)'; then liste=$(tout)   # outillage modifié : on vérifie tout
+            else liste=$(echo "$modifs" | grep '^presentations/' | cut -d/ -f1-2 | sort -u | garder); fi
+          else
+            liste=$(tout)
+          fi
+          echo "liste=$liste" >> "$GITHUB_OUTPUT"
+          echo "Présentations à rendre : ${liste:-aucune}"
+
+      - uses: quarto-dev/quarto-actions/setup@v2
+        if: steps.liste.outputs.liste != ''
+
+      - name: R, si une présentation contient des blocs {r}
+        id: avec-r
+        if: steps.liste.outputs.liste != ''
+        env:
+          LISTE: ${{ steps.liste.outputs.liste }}
+        run: |
+          for d in $LISTE; do
+            if grep -qE '^```+ *\{r' "$d/index.qmd"; then echo "r=true" >> "$GITHUB_OUTPUT"; break; fi
+          done
+      - uses: r-lib/actions/setup-r@v2
+        if: steps.avec-r.outputs.r == 'true'
+        with:
+          use-public-rspm: true
+      - name: Paquets R
+        if: steps.avec-r.outputs.r == 'true'
+        run: Rscript -e 'install.packages(c("rmarkdown", "knitr"))'
+
+      - name: Rendu
+        if: steps.liste.outputs.liste != ''
+        env:
+          LISTE: ${{ steps.liste.outputs.liste }}
+        run: bash outils/rendre.sh _modele _site $LISTE
+
+      - name: Supports de la pull request
+        id: supports
+        if: github.event_name == 'pull_request' && steps.liste.outputs.liste != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: supports-pr-${{ github.event.pull_request.number }}
+          path: _site
+          retention-days: 14
+
+      - name: Lien dans la pull request
+        if: github.event_name == 'pull_request' && steps.liste.outputs.liste != ''
+        continue-on-error: true # jeton en lecture seule pour une PR venant d'un fork
+        uses: actions/github-script@v7
+        env:
+          LISTE: ${{ steps.liste.outputs.liste }}
+          URL: ${{ steps.supports.outputs.artifact-url }}
+        with:
+          script: |
+            const marque = '<!-- atelier-quarto-insee -->';
+            const noms = process.env.LISTE.trim().split(/\s+/).map((d) => '`' + d + '`').join(', ');
+            const body = `${marque}\n**Rendu réussi** pour ${noms} (commit ${context.sha.slice(0, 7)}).\n\n`
+              + `[Télécharger les supports](${process.env.URL}) : un fichier HTML autonome par présentation.\n\n`
+              + `Après fusion dans \`main\`, ils seront publiés sur GitHub Pages.`;
+            const { owner, repo } = context.repo;
+            const issue_number = context.issue.number;
+            const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number });
+            const old = comments.find((c) => c.body && c.body.includes(marque));
+            if (old) await github.rest.issues.updateComment({ owner, repo, comment_id: old.id, body });
+            else await github.rest.issues.createComment({ owner, repo, issue_number, body });
+
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name != 'pull_request' && steps.liste.outputs.liste != ''
+        with:
+          path: _site
+
+  publication:
+    needs: rendu
+    if: github.event_name != 'pull_request' && needs.rendu.outputs.liste != ''
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploiement.outputs.page_url }}
+    steps:
+      - id: deploiement
+        uses: actions/deploy-pages@v4

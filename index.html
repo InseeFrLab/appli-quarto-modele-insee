@@ -31,6 +31,7 @@
         <button role="menuitem" type="button" data-act="copy-qmd"><b>Copier le code .qmd</b><small>À coller dans un fichier de votre projet</small></button>
         <button role="menuitem" type="button" data-act="dl-qmd" id="mi-dl-qmd"><b>Télécharger le .qmd</b><small>À déposer dans un clone du dépôt de l'extension</small></button>
         <button role="menuitem" type="button" data-act="dl-zip"><b>Projet Quarto complet (.zip)</b><small>.qmd + extension + _quarto.yml, prêt pour quarto render</small></button>
+        <button role="menuitem" type="button" data-act="gh-publish" id="mi-gh"><b>Proposer sur GitHub</b><small>Pull request dans un dépôt de présentations, rendu et publication automatiques</small></button>
         <hr>
         <button role="menuitem" type="button" data-act="renumber"><b>Renuméroter les identifiants</b><small>chapters_N et section_N_M pour l'export PDF</small></button>
       </div>
@@ -116,6 +117,7 @@
     <button class="btn" type="button" id="btn-new-sample">Nouvelle, à partir du modèle</button>
     <button class="btn" type="button" id="btn-new-blank">Nouvelle, vide</button>
     <label class="btn ghost file-btn">Importer un .qmd<input type="file" id="file-import" accept=".qmd,.md,.txt,text/markdown,text/plain"></label>
+    <button class="btn ghost" type="button" id="btn-gh-import">Importer depuis GitHub</button>
   </div>
 </dialog>
 
@@ -164,6 +166,43 @@ quarto render ma-presentation.qmd</code></pre>
   </div>
 </dialog>
 
+<!-- GitHub : publier en pull request, réimporter -->
+<dialog id="dlg-gh" class="dlg wide">
+  <form method="dialog" class="dlg-head"><h2>GitHub</h2><button class="x" value="close" aria-label="Fermer">×</button></form>
+  <div class="gh-conn">
+    <label class="field"><span>Dépôt de présentations</span><input type="text" id="gh-repo" placeholder="compte/depot ou https://github.com/compte/depot" autocomplete="off" spellcheck="false"></label>
+    <label class="field"><span>Jeton GitHub <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">créer un jeton</a></span><input type="password" id="gh-token" placeholder="github_pat_…" autocomplete="off" spellcheck="false"></label>
+    <label class="check"><input type="checkbox" id="gh-remember"> Mémoriser le jeton dans ce navigateur (sinon, oublié à la fermeture de l'onglet)</label>
+    <p class="dlg-sub">Jeton à granularité fine limité à ce dépôt : Contents et Pull requests en lecture et écriture, Workflows en écriture pour la première publication. Il n'est envoyé qu'à api.github.com.</p>
+  </div>
+  <div class="img-tabs" role="tablist">
+    <button role="tab" type="button" aria-selected="true" data-gtab="publish">Proposer une pull request</button>
+    <button role="tab" type="button" aria-selected="false" data-gtab="import">Importer depuis GitHub</button>
+  </div>
+  <div data-gpanel="publish">
+    <p class="dlg-sub" id="gh-link"></p>
+    <label class="field"><span>Dossier dans le dépôt</span><span class="prefixed"><code>presentations/</code><input type="text" id="gh-dir" autocomplete="off" spellcheck="false" pattern="[A-Za-z0-9._\-]+"></span></label>
+    <label class="field"><span>Titre de la pull request</span><input type="text" id="gh-title"></label>
+    <label class="field"><span>Message aux relecteurs (facultatif)</span><textarea id="gh-body" rows="3"></textarea></label>
+    <label class="check"><input type="checkbox" id="gh-bootstrap" checked> Ajouter le workflow de rendu et de publication s'il manque dans le dépôt</label>
+    <label class="check"><input type="checkbox" id="gh-draft"> Ouvrir en brouillon</label>
+    <p class="gh-status" id="gh-status" role="status" aria-live="polite"></p>
+    <div class="dlg-actions">
+      <button class="btn ghost" type="button" id="gh-fetch-branch" hidden>Ouvrir la version de la branche</button>
+      <button class="btn ghost" type="button" id="gh-force" hidden>Publier quand même</button>
+      <button class="btn primary" type="button" id="gh-go">Proposer la pull request</button>
+    </div>
+  </div>
+  <div data-gpanel="import" hidden>
+    <div class="gh-src">
+      <label class="field"><span>Version</span><select id="gh-ref"><option value="">Cliquez sur « Lister »</option></select></label>
+      <button class="btn" type="button" id="gh-list">Lister</button>
+    </div>
+    <ul class="deck-list" id="gh-items"></ul>
+    <p class="gh-status" id="gh-istatus" role="status" aria-live="polite"></p>
+  </div>
+</dialog>
+
 <!-- Saisie simple (remplace prompt) -->
 <dialog id="dlg-ask" class="dlg">
   <form method="dialog" class="dlg-head"><h2 id="ask-title">Saisie</h2><button class="x" value="cancel" aria-label="Fermer">×</button></form>
@@ -178,6 +217,7 @@ quarto render ma-presentation.qmd</code></pre>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/js-yaml/4.1.0/js-yaml.min.js"></script>
 <script src="app/qmd.js"></script>
+<script src="app/github.js"></script>
 <script src="app/app.js"></script>
 </body>
 </html>

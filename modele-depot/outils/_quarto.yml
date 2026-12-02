@@ -1,0 +1,26 @@
+# Configuration commune des présentations, utilisée par outils/rendre.sh.
+# Format fourni par l'extension InseeFrLab/quarto-insee-extension (_extensions/insee-clair).
+project:
+  type: default
+  output-dir: _output
+  resources:
+    - "_extensions/"
+    - "css/"
+    - "img/"
+    - "js/"
+    - "modulesCompl/"
+
+format:
+  insee-clair-revealjs: default
+
+fig-cap-location: bottom
+
+from: markdown+emoji
+lang: "fr"
+
+execute:
+  echo: false
+  cache: false
+  message: false
+  warning: false
+  error: true

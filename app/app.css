@@ -199,6 +199,26 @@ code { font-family: var(--mono); font-size: .92em; }
 .field { display: grid; gap: 6px; padding: 6px 18px; }
 .field input, .img-opts input, .img-opts select, .search { padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); }
 
+/* ---------- GitHub ---------- */
+.field textarea, .field select { padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); resize: vertical; }
+.field > span a { margin-left: 6px; font-weight: 400; font-size: 12px; }
+.gh-conn { padding-bottom: 4px; }
+.check { display: flex; align-items: center; gap: 8px; padding: 4px 18px; font-size: 13px; }
+.prefixed { display: flex; align-items: stretch; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); overflow: hidden; }
+.prefixed code { display: flex; align-items: center; padding: 0 2px 0 10px; color: var(--muted); }
+.prefixed input { flex: 1; min-width: 0; border: 0 !important; padding-left: 0 !important; }
+.gh-status { margin: 6px 18px 0; font-size: 13px; min-height: 1.4em; }
+.gh-status:empty { display: none; }
+.gh-status[data-kind="ok"] { color: var(--ok); }
+.gh-status[data-kind="warn"] { color: var(--warn); }
+.gh-status[data-kind="error"] { color: var(--bad); }
+.gh-status a { color: inherit; font-weight: 600; }
+.gh-src { display: flex; align-items: flex-end; gap: 8px; padding-right: 18px; margin-bottom: 8px; }
+.gh-src .field { flex: 1; min-width: 0; padding-right: 0; }
+.gh-src select { width: 100%; }
+#gh-items { margin-bottom: 10px; }
+#dlg-gh[open] { max-height: calc(100vh - 32px); overflow: auto; }
+
 .img-tabs { display: flex; gap: 2px; padding: 0 18px; border-bottom: 1px solid var(--line); margin-bottom: 12px; }
 .img-tabs [role="tab"] { padding: 8px 12px; border: 0; border-bottom: 2px solid transparent; background: none; cursor: pointer; font-weight: 600; color: var(--muted); }
 .img-tabs [aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent-2); }

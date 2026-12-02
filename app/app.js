@@ -245,7 +245,7 @@ ${END_SLIDE}`;
   }
   function cloudSave(deck) {
     if (!Cloud.ready) return Promise.resolve(false);
-    const body = { title: deck.title, qmd: deck.qmd, created: deck.created, updated: deck.updated, assets: Object.keys(deck.assets || {}) };
+    const body = { title: deck.title, qmd: deck.qmd, created: deck.created, updated: deck.updated, assets: Object.keys(deck.assets || {}), github: deck.github || null };
     Cloud.queue = Cloud.queue.then(async () => {
       await Cloud.col.doc('d-' + deck.id).set(body);
       for (const [path, data] of Object.entries(deck.assets || {})) {
@@ -320,7 +320,7 @@ ${END_SLIDE}`;
         for (const r of remote) {
           const l = list.find((x) => x.id === r.id);
           if (!l || (r.updated || 0) > (l.updated || 0)) {
-            const merged = Object.assign({}, l || {}, { id: r.id, title: r.title, qmd: r.qmd, created: r.created, updated: r.updated });
+            const merged = Object.assign({}, l || {}, { id: r.id, title: r.title, qmd: r.qmd, created: r.created, updated: r.updated, github: r.github || (l && l.github) || null });
             merged.assets = (l && l.assets) || {};
             if ((r.assets || []).some((p) => !merged.assets[p])) merged.assetsMissing = true;
             list = list.filter((x) => x.id !== r.id).concat([merged]);
@@ -816,6 +816,7 @@ Contenu de la diapo
       case 'copy-qmd': copyQmd(); break;
       case 'dl-qmd': downloadQmd(); break;
       case 'dl-zip': downloadZip(); break;
+      case 'gh-publish': openGitHub('publish'); break;
       case 'renumber': doRenumber(); break;
       default: break;
     }
@@ -882,8 +883,8 @@ Contenu de la diapo
     renderLib('');
     d.showModal();
   }
-  $$('.img-tabs [role="tab"]').forEach((t) => t.addEventListener('click', () => {
-    $$('.img-tabs [role="tab"]').forEach((x) => x.setAttribute('aria-selected', String(x === t)));
+  $$('#dlg-image .img-tabs [role="tab"]').forEach((t) => t.addEventListener('click', () => {
+    $$('#dlg-image .img-tabs [role="tab"]').forEach((x) => x.setAttribute('aria-selected', String(x === t)));
     $$('[data-ipanel]').forEach((p) => { p.hidden = p.dataset.ipanel !== t.dataset.itab; });
     if (t.dataset.itab === 'lib') $('#lib-search').focus();
   }));
@@ -1086,6 +1087,212 @@ déposez plutôt index.qmd dans un clone du dépôt et lancez quarto render inde
   }
 
   /* ------------------------------------------------------------------ */
+  /* GitHub : proposer en pull request, réimporter (voir app/github.js)  */
+  /* ------------------------------------------------------------------ */
+  const GH_FOLDER = 'presentations';
+  // fichiers ajoutés au dépôt cible s'ils manquent : chemin dans le dépôt -> fichier servi par l'atelier
+  const GH_BOOTSTRAP = {
+    '.github/workflows/presentations.yml': 'modele-depot/.github/workflows/presentations.yml',
+    'outils/rendre.sh': 'modele-depot/outils/rendre.sh',
+    'outils/_quarto.yml': 'modele-depot/outils/_quarto.yml',
+    'README.md': 'modele-depot/README.md',
+  };
+  const ghToken = {
+    get() { let t = ''; try { t = sessionStorage.getItem('qie:gh-token') || ''; } catch (e) { /* indisponible */ } try { t = t || localStorage.getItem('qie:gh-token') || ''; } catch (e) { /* indisponible */ } return t; },
+    remembered() { try { return !!localStorage.getItem('qie:gh-token'); } catch (e) { return false; } },
+    set(t, remember) {
+      try { sessionStorage.setItem('qie:gh-token', t); } catch (e) { /* indisponible */ }
+      try { if (remember && t) localStorage.setItem('qie:gh-token', t); else localStorage.removeItem('qie:gh-token'); } catch (e) { /* indisponible */ }
+    },
+  };
+  // empreinte du contenu, pour savoir si une présentation a changé depuis sa dernière synchronisation
+  function contentHash(d) {
+    const s = d.qmd + '\u0000' + Object.keys(d.assets || {}).sort().map((k) => k + ':' + d.assets[k].length).join('|');
+    let h = 0x811c9dc5;
+    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+    return (h >>> 0).toString(36);
+  }
+  const ghLinkTo = (url, text) => `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(text)}</a>`;
+  function ghSay(sel, html, kind) { const el = $(sel); el.innerHTML = html; el.dataset.kind = kind || ''; }
+  function ghStatus(html, kind) { ghSay('#gh-status', html, kind); $('#gh-force').hidden = true; $('#gh-fetch-branch').hidden = true; }
+  function ghIStatus(html, kind) { ghSay('#gh-istatus', html, kind); }
+
+  function ghConnect() {
+    const repo = GH.parseRepo($('#gh-repo').value);
+    const token = $('#gh-token').value.trim();
+    if (!repo) throw new Error('Indiquez le dépôt sous la forme compte/dépôt.');
+    if (!token) throw new Error('Indiquez un jeton GitHub.');
+    GH.setToken(token);
+    ghToken.set(token, $('#gh-remember').checked);
+    Local.setPref('gh-repo', repo);
+    $('#gh-repo').value = repo;
+    return repo;
+  }
+  function ghTab(name) {
+    $$('#dlg-gh [data-gtab]').forEach((t) => t.setAttribute('aria-selected', String(t.dataset.gtab === name)));
+    $$('#dlg-gh [data-gpanel]').forEach((p) => { p.hidden = p.dataset.gpanel !== name; });
+  }
+  $$('#dlg-gh [data-gtab]').forEach((t) => t.addEventListener('click', () => ghTab(t.dataset.gtab)));
+
+  function ghLinkInfo() {
+    const l = state.deck.github; const el = $('#gh-link');
+    $('#gh-go').textContent = l && l.prUrl ? 'Mettre à jour la pull request' : 'Proposer la pull request';
+    if (l && l.prUrl) el.innerHTML = `Liée à la ${ghLinkTo(l.prUrl, 'pull request n° ' + l.prNumber)} de ${esc(l.repo)} (branche <code>${esc(l.branch)}</code>) : une nouvelle publication la complète tant qu'elle est ouverte.`;
+    else if (l) el.textContent = `Importée depuis ${l.repo} (${l.dir}) : la publication ouvrira une pull request.`;
+    else el.textContent = 'Première publication : l\'atelier crée une branche, y enregistre la présentation et ses images en un commit, puis ouvre une pull request.';
+  }
+  function openGitHub(tab) {
+    saveNow();
+    const d = state.deck; const l = d.github;
+    $('#gh-repo').value = (l && l.repo) || Local.getPref('gh-repo', '');
+    $('#gh-token').value = ghToken.get();
+    $('#gh-remember').checked = ghToken.remembered();
+    $('#gh-dir').value = l ? l.dir.split('/').pop() : slugify(d.title || deckTitle(d.qmd));
+    $('#gh-title').value = `Présentation : ${d.title || deckTitle(d.qmd)}`;
+    ghLinkInfo(); ghStatus(''); ghIStatus('');
+    ghTab(tab);
+    if ($('#dlg-decks').open) $('#dlg-decks').close();
+    $('#dlg-gh').showModal();
+  }
+
+  function ghFiles() {
+    const files = { 'index.qmd': { text: ta.value } };
+    for (const [p, data] of Object.entries(state.deck.assets || {})) {
+      if (!ta.value.includes(p)) continue; // comme pour le .zip : seules les images citées
+      const m = /^data:[^;,]*;base64,(.*)$/s.exec(data);
+      files[p] = m ? { base64: m[1] } : { text: decodeURIComponent(data.replace(/^data:[^,]*,/, '')) };
+    }
+    return files;
+  }
+  async function ghBootstrapFiles() {
+    const out = {};
+    await Promise.all(Object.entries(GH_BOOTSTRAP).map(async ([dest, src]) => {
+      const r = await fetch(src, { cache: 'no-cache' });
+      if (!r.ok) throw new Error(`Fichier de déploiement ${src} introuvable sur l'atelier.`);
+      out[dest] = { text: await r.text() };
+    }));
+    return out;
+  }
+
+  let ghBusy = false;
+  async function ghPublish(force) {
+    if (ghBusy) return;
+    let repo;
+    try { repo = ghConnect(); } catch (e) { ghStatus(esc(e.message), 'error'); return; }
+    const name = $('#gh-dir').value.trim();
+    if (!/^[A-Za-z0-9._-]+$/.test(name)) { ghStatus('Nom de dossier : lettres sans accent, chiffres, point, tiret ou trait de soulignement.', 'error'); return; }
+    saveNow();
+    ghBusy = true; $('#gh-go').disabled = true;
+    const d = state.deck; const up = state.manifest.upstream || {};
+    const dir = `${GH_FOLDER}/${name}`;
+    const note = 'Présentation rédigée dans l\'atelier Quarto du modèle Insee (outil non officiel).'
+      + (up.commit ? ` Aperçu établi avec ${up.repo || 'InseeFrLab/quarto-insee-extension'} au commit ${up.commit.slice(0, 7)}.` : '');
+    try {
+      const res = await GH.publish({
+        repo, dir, force,
+        files: ghFiles(),
+        extra: $('#gh-bootstrap').checked ? await ghBootstrapFiles() : {},
+        link: d.github,
+        title: $('#gh-title').value.trim() || `Présentation : ${d.title}`,
+        body: [$('#gh-body').value.trim(), note].filter(Boolean).join('\n\n'),
+        message: `${d.github && d.github.branch ? 'Mise à jour' : 'Ajout'} de la présentation « ${d.title} »`,
+        draft: $('#gh-draft').checked,
+        onStep: (t) => ghStatus(esc(t)),
+      });
+      if (!res.prUrl) { ghStatus('Rien à proposer : la branche principale du dépôt contient déjà cette version.', 'ok'); return; }
+      d.github = { repo: res.repo, headRepo: res.headRepo, dir, branch: res.branch, sha: res.sha, prNumber: res.prNumber, prUrl: res.prUrl, hash: contentHash(d) };
+      Local.put(d); cloudSave(d);
+      ghLinkInfo();
+      const what = res.unchanged ? 'Aucune modification depuis la dernière publication' : (res.created ? 'Pull request ouverte' : 'Pull request complétée');
+      ghStatus(`${what} : ${ghLinkTo(res.prUrl, res.repo + ' n° ' + res.prNumber)}.`
+        + (res.added.length ? ` Ajoutés au dépôt pour le déploiement : ${res.added.map((f) => `<code>${esc(f)}</code>`).join(', ')}.` : '')
+        + (res.fork ? ` Sans droit d'écriture sur ${esc(res.repo)}, la branche a été créée dans votre copie ${esc(res.headRepo)}.` : '')
+        + (res.unchanged ? '' : ' Si le workflow est en place, le support est rendu dans la PR (onglet Checks).'), 'ok');
+      toast(res.created ? 'Pull request ouverte.' : 'Pull request à jour.');
+    } catch (e) {
+      if (e.code === 'diverged') {
+        ghStatus(`La branche <code>${esc(e.branch)}</code> de la ${ghLinkTo(e.prUrl, 'pull request')} a reçu d'autres commits depuis votre dernière publication (relecture ?). `
+          + 'Ouvrez la version de la branche pour repartir de ses modifications, ou publiez quand même : votre index.qmd remplacera celui de la branche, l\'historique gardera l\'autre version.', 'warn');
+        $('#gh-force').hidden = false; $('#gh-fetch-branch').hidden = false;
+      } else ghStatus(esc(e.message), 'error');
+    } finally { ghBusy = false; $('#gh-go').disabled = false; }
+  }
+  $('#gh-go').addEventListener('click', () => ghPublish(false));
+  $('#gh-force').addEventListener('click', () => ghPublish(true));
+  $('#gh-fetch-branch').addEventListener('click', async () => {
+    const l = state.deck.github; if (!l) return;
+    try { ghConnect(); } catch (e) { ghStatus(esc(e.message), 'error'); return; }
+    ghStatus('Récupération de la version de la branche…');
+    try {
+      const r = await ghImport({ repo: l.headRepo || l.repo, ref: l.branch, base: l.repo, pr: { number: l.prNumber, url: l.prUrl } }, l.dir);
+      $('#dlg-gh').close(); toast(r.message, 5000);
+    } catch (e) { ghStatus(esc(e.message), 'error'); }
+  });
+
+  /* Réimport : branche principale ou branche d'une pull request ouverte */
+  let ghRefs = [];
+  async function ghListRefs() {
+    let repo;
+    try { repo = ghConnect(); } catch (e) { ghIStatus(esc(e.message), 'error'); return; }
+    ghIStatus('Lecture du dépôt…'); $('#gh-items').innerHTML = '';
+    try {
+      const [info, prs] = await Promise.all([GH.getRepo(repo), GH.listOpenPrs(repo)]);
+      ghRefs = [{ label: `${info.default_branch} : version publiée`, repo: info.full_name, ref: info.default_branch, base: info.full_name }]
+        .concat(prs.filter((p) => p.headRepo).map((p) => ({ label: `PR n° ${p.number} : ${p.title} (${p.branch})`, repo: p.headRepo, ref: p.branch, base: info.full_name, pr: p })));
+      $('#gh-ref').innerHTML = ghRefs.map((r, i) => `<option value="${i}">${esc(r.label)}</option>`).join('');
+      const l = state.deck.github;
+      const mine = l && ghRefs.findIndex((r) => r.pr && r.pr.number === l.prNumber && r.base === l.repo);
+      if (mine > 0) $('#gh-ref').value = String(mine);
+      await ghListItems();
+    } catch (e) { ghIStatus(esc(e.message), 'error'); }
+  }
+  async function ghListItems() {
+    const r = ghRefs[Number($('#gh-ref').value)]; if (!r) return;
+    ghIStatus('Recherche des présentations…'); $('#gh-items').innerHTML = '';
+    try {
+      const { items } = await GH.listPresentations(r.repo, r.ref, GH_FOLDER);
+      $('#gh-items').innerHTML = items.map((it) => `<li><div><div class="dname">${esc(it.name)}</div><div class="dmeta">${esc(it.dir)}/index.qmd</div></div>
+        <div class="dacts"><button class="btn" type="button" data-ghopen="${esc(it.dir)}">Ouvrir</button></div></li>`).join('')
+        || `<li><span class="dmeta">Aucune présentation dans ${GH_FOLDER}/ sur cette version.</span></li>`;
+      ghIStatus(r.pr ? `Branche de la ${ghLinkTo(r.pr.url, 'pull request n° ' + r.pr.number)} : une publication depuis l'atelier la complétera.` : '');
+    } catch (e) { ghIStatus(esc(e.message), 'error'); }
+  }
+  /**
+   * Ouvre une présentation du dépôt. Une présentation locale déjà liée à ce dossier est mise à jour
+   * sur place si elle n'a pas de modification non publiée ; sinon la version GitHub arrive à côté.
+   */
+  async function ghImport(r, dir) {
+    saveNow();
+    const res = await GH.fetchPresentation(r.repo, r.ref, dir);
+    const link = { repo: r.base || r.repo, headRepo: r.repo, dir, branch: r.pr ? r.ref : null, sha: res.sha, prNumber: r.pr ? r.pr.number : null, prUrl: r.pr ? r.pr.url : null };
+    const twin = Local.list().map((x) => Local.get(x.id)).filter(Boolean)
+      .find((x) => x.github && x.github.repo === link.repo && x.github.dir === dir);
+    const inPlace = twin && twin.github.hash === contentHash(twin);
+    const target = inPlace ? twin : newDeck(res.qmd);
+    target.qmd = res.qmd;
+    target.assets = Object.assign({}, inPlace ? twin.assets : {}, res.assets);
+    target.title = deckTitle(target.qmd);
+    target.updated = Date.now();
+    target.github = Object.assign(link, { hash: contentHash(target) });
+    Local.put(target); cloudSave(target);
+    await openDeck(target);
+    let message = `« ${target.title} » ${inPlace ? 'mise à jour' : 'ouverte'} depuis ${r.pr ? 'la pull request n° ' + r.pr.number : r.ref}.`;
+    if (twin && !inPlace) message += ' Votre version locale, qui contient des modifications non publiées, reste dans « Mes présentations ».';
+    if (res.skipped.length) message += ` Fichiers non repris (pas des images) : ${res.skipped.slice(0, 3).join(', ')}${res.skipped.length > 3 ? '…' : ''}.`;
+    return { message };
+  }
+  $('#gh-list').addEventListener('click', ghListRefs);
+  $('#gh-ref').addEventListener('change', ghListItems);
+  $('#gh-items').addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-ghopen]'); if (!b) return;
+    const r = ghRefs[Number($('#gh-ref').value)]; if (!r) return;
+    b.disabled = true; ghIStatus('Récupération…');
+    try { const out = await ghImport(r, b.dataset.ghopen); $('#dlg-gh').close(); toast(out.message, 5000); }
+    catch (e2) { ghIStatus(esc(e2.message), 'error'); b.disabled = false; }
+  });
+  $('#btn-gh-import').addEventListener('click', () => openGitHub('import'));
+
+  /* ------------------------------------------------------------------ */
   /* Présentation plein écran                                            */
   /* ------------------------------------------------------------------ */
   function startPresent() {
@@ -1162,7 +1369,7 @@ déposez plutôt index.qmd dans un clone du dépôt et lancez quarto render inde
     const list = Local.list().map((x) => Local.get(x.id)).filter(Boolean).sort((a, b) => (b.updated || 0) - (a.updated || 0));
     $('#deck-list').innerHTML = list.map((d) => `<li class="${state.deck && d.id === state.deck.id ? 'current' : ''}" data-id="${d.id}">
       <div><div class="dname" data-open="${d.id}">${esc(d.title || deckTitle(d.qmd))}</div>
-      <div class="dmeta">Modifiée le ${new Date(d.updated).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' })}</div></div>
+      <div class="dmeta">Modifiée le ${new Date(d.updated).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' })}${d.github ? ` · GitHub ${esc(d.github.repo)}${d.github.prNumber ? ', PR n° ' + d.github.prNumber : ''}` : ''}</div></div>
       <div class="dacts"><button class="btn" type="button" data-open="${d.id}">Ouvrir</button><button class="btn ghost" type="button" data-dup="${d.id}">Dupliquer</button><button class="btn ghost" type="button" data-del="${d.id}">Supprimer</button></div></li>`).join('')
       || '<li><span class="dmeta">Aucune présentation enregistrée.</span></li>';
     $('#store-info').textContent = Cloud.ready
@@ -1209,6 +1416,7 @@ déposez plutôt index.qmd dans un clone du dépôt et lancez quarto render inde
     QMD.init({ marked: window.marked, jsyaml: window.jsyaml });
     buildMenus();
     if (inArtifact) $('#mi-dl-qmd').hidden = true; // ici seul le .zip est téléchargeable
+    if (inArtifact || !window.GH) { $('#mi-gh').hidden = true; $('#btn-gh-import').hidden = true; } // api.github.com injoignable dans ce cadre
     state.follow = Local.getPref('follow', '1') === '1';
     $('#follow').checked = state.follow;
     setChip('idle', 'Chargement…');

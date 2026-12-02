@@ -26,6 +26,37 @@ pour faire le rendu vous-même. Outil non officiel.
   (`quarto render ma-presentation.qmd`), pour profiter aussi de ses plugins.
 - **Projet Quarto complet (.zip)** : `index.qmd`, `_quarto.yml`, les fichiers nécessaires du modèle
   (copiés tels quels) et vos images. `quarto render index.qmd` produit `_output/index.html`.
+- **Proposer sur GitHub** : la présentation et ses images sont enregistrées, en un commit, dans une branche
+  `atelier/<nom>` d'un dépôt de présentations, et une pull request est ouverte. Voir ci-dessous.
+
+## Publier par pull request dans un dépôt de présentations
+
+Le dossier `modele-depot/` décrit un dépôt de publication, distinct de l'atelier :
+
+```
+presentations/<nom>/index.qmd + img/   une présentation par dossier
+outils/rendre.sh, outils/_quarto.yml   rendu avec le modèle, récupéré au moment du rendu
+.github/workflows/presentations.yml    PR : rendu des présentations modifiées, support joint à la PR
+                                       main : rendu de toutes les présentations, GitHub Pages
+```
+
+Cycle de travail :
+
+1. **Exporter > Proposer sur GitHub**, avec le dépôt (`compte/depot`) et un jeton GitHub.
+   À la première publication, les fichiers de `modele-depot/` qui manquent sont ajoutés dans la même PR.
+   Sans droit d'écriture sur le dépôt, la branche est créée dans votre copie (fork).
+2. Le workflow rend le support et dépose un lien de téléchargement dans la PR.
+3. Tant que la PR est ouverte, une nouvelle publication l'enrichit d'un commit. Si la branche a reçu
+   d'autres commits entre-temps (relecture), l'atelier le signale avant d'écrire.
+4. **Mes présentations > Importer depuis GitHub** rouvre une présentation de la branche principale
+   ou de la branche d'une PR ouverte (réintégration des relectures). Une présentation locale déjà liée
+   est mise à jour sur place si elle n'a pas de modification non publiée ; sinon la version GitHub arrive à côté.
+5. Fusion dans `main` : publication sur `https://<compte>.github.io/<depot>/<nom>/`.
+
+Le jeton (à granularité fine, limité au dépôt : Contents et Pull requests en écriture, Workflows en
+écriture pour la première publication) est conservé dans la session du navigateur, ou dans le navigateur
+si l'on coche « mémoriser », et n'est envoyé qu'à `api.github.com`. Les appels partent directement du
+navigateur : aucun serveur intermédiaire. L'atelier ne supprime jamais de fichier dans le dépôt.
 
 ## Publier sur GitHub Pages
 
@@ -55,9 +86,11 @@ python3 -m http.server 8000      # puis http://localhost:8000
 index.html, preview.html      éditeur et cadre d'aperçu (reveal.js 5.1.0)
 app/qmd.js                    conversion .qmd -> diapositives, au format HTML de Quarto
 app/app.js, app/app.css       interface de l'éditeur
+app/github.js                 publication en pull request et réimport (API GitHub)
 app/preview.js, preview.css   pilotage de l'aperçu
 scripts/build.mjs             manifeste + CSS issues d'un rendu Quarto réel
 generated/                    produit par build.mjs (versionné pour un usage hors CI)
+modele-depot/                 fichiers du dépôt de présentations (workflow de rendu et de publication)
 upstream/                     sous-module : InseeFrLab/quarto-insee-extension
 ```
 
