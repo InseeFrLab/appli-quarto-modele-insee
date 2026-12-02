@@ -1092,7 +1092,7 @@ déposez plutôt index.qmd dans un clone du dépôt et lancez quarto render inde
   const GH_FOLDER = 'presentations';
   // fichiers ajoutés au dépôt cible s'ils manquent : chemin dans le dépôt -> fichier servi par l'atelier
   const GH_BOOTSTRAP = {
-    '.github/workflows/presentations.yml': 'modele-depot/.github/workflows/presentations.yml',
+    '.github/workflows/presentations.yml': 'modele-depot/workflows/presentations.yml',
     'outils/rendre.sh': 'modele-depot/outils/rendre.sh',
     'outils/_quarto.yml': 'modele-depot/outils/_quarto.yml',
     'README.md': 'modele-depot/README.md',
