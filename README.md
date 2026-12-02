@@ -3,7 +3,7 @@
 Éditeur en ligne pour rédiger des présentations avec l'extension
 [InseeFrLab/quarto-insee-extension](https://github.com/InseeFrLab/quarto-insee-extension)
 (format `insee-clair-revealjs`), avec aperçu fidèle en direct, puis export du code Quarto
-pour faire le rendu vous-même. Outil non officiel.
+pour faire le rendu vous-même. Outil non officiel. Se met à jour tous les lundi matin à 6h00 à partir des modifications de l'extension sur la branche main.
 
 ## Principe : branché sur le dépôt du modèle, sans le modifier
 
@@ -103,3 +103,6 @@ upstream/                     sous-module : InseeFrLab/quarto-insee-extension
 
 Le dépôt du modèle ne contient pas de fichier de licence : vérifiez auprès de ses mainteneurs
 avant une diffusion publique de ses fichiers.
+
+
+_Vibe-codé par Opus 5_
