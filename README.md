@@ -105,8 +105,7 @@ upstream/                     sous-module : InseeFrLab/quarto-insee-extension
 - Les plugins du modèle (pointeur, confettis, fenêtres modales, verticator) ne sont pas simulés.
 - Les présentations sont enregistrées dans le navigateur (localStorage) : exportez-les pour les conserver.
 
-Le dépôt du modèle ne contient pas de fichier de licence : vérifiez auprès de ses mainteneurs
-avant une diffusion publique de ses fichiers.
+Licence : CC0
 
 
 _Vibe-codé par Opus 5_
