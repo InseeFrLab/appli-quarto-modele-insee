@@ -60,7 +60,7 @@ jobs:
           rsync -a --exclude '.git' --exclude 'videos' --exclude 'data' --exclude 'R' upstream/ _site/upstream/
           touch _site/.nojekyll
 
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
 
