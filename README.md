@@ -22,7 +22,7 @@ pour faire le rendu vous-même. Outil non officiel. Se met à jour tous les lund
   dans un dossier temporaire, et récupère les CSS produites (thème SCSS compilé, reveal.js, styles du gabarit)
   dans `generated/quarto/`. L'aperçu utilise donc exactement les styles d'un rendu Quarto.
 - Le workflow GitHub Actions refait tout cela à chaque publication, et chaque lundi avec la dernière
-  version du modèle (`SUIVRE_MODELE: "true"` ; mettez `"false"` pour garder le commit épinglé).
+  version du modèle.
 
 ## Ce que l'on récupère
 
