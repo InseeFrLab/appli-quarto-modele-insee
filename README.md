@@ -1,4 +1,4 @@
-# Lien vers Pages
+# Lien
 
 [Appli Quarto modèle Insee](https://inseefrlab.github.io/appli-quarto-modele-insee/)
 
