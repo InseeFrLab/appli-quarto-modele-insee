@@ -19,7 +19,7 @@ concurrency:
 env:
   # true : met à jour le sous-module upstream depuis sa branche distante
   # false : garde le commit épinglé dans le sous-module
-  SUIVRE_MODELE: "true"
+  SUIVRE_MODELE: "false"
 
 jobs:
   build:
