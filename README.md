@@ -2,14 +2,23 @@
 
 [Appli Quarto modèle Insee](https://inseefrlab.github.io/appli-quarto-modele-insee/)
 
-# Atelier Quarto pour le modèle Insee
+# Atelier Quarto pour le modèle Insee, 
+
+## Résumé
 
 Éditeur en ligne pour rédiger des présentations avec l'extension
 [InseeFrLab/quarto-insee-extension](https://github.com/InseeFrLab/quarto-insee-extension)
 (format `insee-clair-revealjs`), avec aperçu fidèle en direct, puis export du code Quarto
-pour faire le rendu vous-même. Outil non officiel. Se met à jour tous les lundi matin à 6h00 à partir des modifications de l'extension sur la branche main.
+pour faire le rendu vous-même. 
 
-## Principe : branché sur le dépôt du modèle, sans le modifier
+Une fonction d'export permet directement de lancer un pull request sur un de vos dépôts personnels.
+Si votre dépôt est public, alors l'acceptation de ce pull request déclenchera automatiquement
+un déploiement vers votre Github Pages en créant un répertoire de vos présentations et leur hébergement.
+Exemple : https://leonlevon0.github.io/presentations/ 
+
+Outil non officiel. Se met à jour tous les lundi matin à 6h00 à partir des modifications de l'extension sur la branche main.
+
+## Principe : branché sur le dépôt du modèle
 
 - Le dépôt du modèle est un **sous-module git** monté dans `upstream/`. Aucun de ses fichiers n'est modifié.
 - L'atelier lit à l'exécution, dans `upstream/` :
@@ -101,11 +110,11 @@ upstream/                     sous-module : InseeFrLab/quarto-insee-extension
 ## Limites de l'aperçu
 
 - Les blocs de code exécutables (`{r}`, `{python}`) et les `{{< include >}}` sont signalés
-  à leur place : leur résultat n'existe qu'au rendu Quarto.
+  à leur place : leur résultat n'existe qu'au rendu Quarto. Donc pas visible depuis l'atelier directement, vous ne verrez qu'un placeholder.
 - Les plugins du modèle (pointeur, confettis, fenêtres modales, verticator) ne sont pas simulés.
 - Les présentations sont enregistrées dans le navigateur (localStorage) : exportez-les pour les conserver.
 
-Licence : CC0
+Licence : CC0 - Domaine public. Ne vaut **que pour ce repo** et pas les autres repo auxquels il fait référence.
 
 
 _Vibe-codé par Opus 5_
