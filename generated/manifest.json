@@ -1,10 +1,10 @@
 {
- "generated": "2026-12-21T13:44:42.713Z",
+ "generated": "2026-12-28T15:00:46.437Z",
  "upstream": {
   "repo": "InseeFrLab/quarto-insee-extension",
   "commit": "cdeaba886c7011717c3cb954d49068b9b1d8077f",
   "date": "2025-12-01T12:21:16+01:00",
-  "quarto": "1.11.9"
+  "quarto": "1.11.10"
  },
  "core": false,
  "zip": [
